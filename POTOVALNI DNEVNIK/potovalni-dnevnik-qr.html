@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0891B2">
+    <title>Potovalni dnevnik - QR Sync</title>
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIlBvdG92YWxuaSBkbmV2bmlrIiwKICAic2hvcnRfbmFtZSI6ICJQB3RvdmFuamEiLAogICJzdGFydF91cmwiOiAiLi8iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiMwZjE3MmEiLAogICJ0aGVtZV9jb2xvciI6ICIjMDg5MUIyIiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sLCUzQ3N2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMDAgMTAwJyUzRSUzQ3JlY3QgZmlsbD0nJTIzMDg5MUIyJyB3aWR0aD0nMTAwJyBoZWlnaHQ9JzEwMCcgcng9JzE1Jy8lM0UlM0NjaXJjbGUgY3g9JzUwJyBjeT0nNDUnIHI9JzI1JyBmaWxsPSdub25lJyBzdHJva2U9J3doaXRlJyBzdHJva2Utd2lkdGg9JzMnLyUzRSUzQ3BhdGggZD0nTTUwIDQ1bC0xNSAyNWgzMHonIGZpbGw9J3doaXRlJy8lM0UlM0NjaXJjbGUgY3g9JzUwJyBjeT0nNDUnIHI9JzgnIGZpbGw9JyUyMzA4OTFCMicvJTNFJTNDL3N2ZyUzRSIsCiAgICAgICJzaXplcyI6ICIxOTJ4MTkyIiwKICAgICAgInR5cGUiOiAiaW1hZ2Uvc3ZnK3htbCIKICAgIH0KICBdCn0=">
+    
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        .header {
+            background: rgba(15, 23, 42, 0.95);
+            padding: 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid #0891B2;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            color: #0891B2;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sync-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            background: #1e293b;
+            border: 2px solid #334155;
+            padding: 10px 15px;
+            border-radius: 10px;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 1.2em;
+            transition: all 0.3s;
+        }
+
+        .icon-btn:hover {
+            background: #0891B2;
+            border-color: #0891B2;
+            color: white;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 20px;
+            color: #94a3b8;
+            cursor: pointer;
+            white-space: nowrap;
+            font-size: 0.95em;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: #0891B2;
+            border-color: #0891B2;
+            color: white;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .trip-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .trip-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 2px solid #334155;
+        }
+
+        .trip-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(8, 145, 178, 0.3);
+            border-color: #0891B2;
+        }
+
+        .trip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .trip-destination {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #0891B2;
+        }
+
+        .trip-flag {
+            font-size: 2em;
+        }
+
+        .trip-dates {
+            color: #94a3b8;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .trip-meta {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #334155;
+        }
+
+        .trip-stat {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.85em;
+            color: #94a3b8;
+        }
+
+        .trip-rating {
+            color: #fbbf24;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: #64748b;
+        }
+
+        .empty-icon {
+            font-size: 5em;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .fab {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #0891B2;
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 2em;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(8, 145, 178, 0.5);
+            z-index: 150;
+            transition: all 0.3s;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 30px rgba(8, 145, 178, 0.7);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 200;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 40px;
+        }
+
+        .modal-content {
+            background: #1e293b;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 800px;
+            width: 100%;
+            margin: 20px auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #334155;
+        }
+
+        .modal-title {
+            font-size: 1.6em;
+            color: #0891B2;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 2em;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            background: #334155;
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #94a3b8;
+            font-size: 0.95em;
+            font-weight: 500;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            background: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 10px;
+            color: white;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #0891B2;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .rating-input {
+            display: flex;
+            gap: 10px;
+            font-size: 1.8em;
+        }
+
+        .star {
+            cursor: pointer;
+            color: #334155;
+            transition: color 0.2s;
+        }
+
+        .star.active {
+            color: #fbbf24;
+        }
+
+        .paste-area {
+            min-height: 150px;
+            border: 2px dashed #334155;
+            border-radius: 10px;
+            padding: 20px;
+            background: #0f172a;
+            color: #94a3b8;
+            cursor: text;
+            transition: all 0.3s;
+        }
+
+        .paste-area:focus {
+            outline: none;
+            border-color: #0891B2;
+            border-style: solid;
+        }
+
+        .paste-area.has-content {
+            border-style: solid;
+            border-color: #0891B2;
+        }
+
+        .paste-hint {
+            color: #64748b;
+            font-size: 0.85em;
+            font-style: italic;
+            margin-top: 8px;
+        }
+
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .gallery-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .gallery-item .remove-img {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(239, 68, 68, 0.9);
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            color: white;
+            cursor: pointer;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            background: #0891B2;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1em;
+            width: 100%;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #0e7490;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(8, 145, 178, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #334155;
+        }
+
+        .btn-secondary:hover {
+            background: #475569;
+        }
+
+        .qr-container {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .qr-code {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            display: inline-block;
+            margin: 20px 0;
+        }
+
+        .qr-instructions {
+            background: rgba(8, 145, 178, 0.1);
+            border: 2px solid #0891B2;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .qr-step {
+            padding: 12px 0;
+            color: #cbd5e1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .qr-step-number {
+            background: #0891B2;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .scan-area {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .video-container {
+            position: relative;
+            max-width: 400px;
+            margin: 20px auto;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 3px solid #0891B2;
+        }
+
+        video {
+            width: 100%;
+            display: block;
+        }
+
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: #0891B2;
+            top: 50%;
+            animation: scan 2s linear infinite;
+        }
+
+        @keyframes scan {
+            0%, 100% { transform: translateY(-100px); }
+            50% { transform: translateY(100px); }
+        }
+
+        .info-box {
+            background: rgba(8, 145, 178, 0.1);
+            border: 2px solid #0891B2;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .info-title {
+            color: #0891B2;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-text {
+            color: #94a3b8;
+            line-height: 1.6;
+            font-size: 0.95em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: #0f172a;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #0891B2;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .trip-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .sync-buttons {
+                flex-direction: column;
+            }
+
+            .icon-btn {
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-top">
+            <h1>🗺️ Potovalni dnevnik</h1>
+            <div class="sync-buttons">
+                <button class="icon-btn" onclick="generateQR()" title="Generiraj QR kodo">
+                    📤 QR
+                </button>
+                <button class="icon-btn" onclick="openScanner()" title="Skeniraj QR kodo">
+                    📥 Skeniranje
+                </button>
+            </div>
+        </div>
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('trips')">Moja potovanja</button>
+            <button class="tab" onclick="switchTab('timeline')">Časovnica</button>
+            <button class="tab" onclick="switchTab('stats')">Statistika</button>
+        </div>
+    </div>
+
+    <div class="content">
+        <div id="tabContent"></div>
+    </div>
+
+    <button class="fab" onclick="openAddModal()">+</button>
+
+    <!-- Trip Modal -->
+    <div class="modal" id="tripModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Novo potovanje</h2>
+                <button class="close-btn" onclick="closeTripModal()">×</button>
+            </div>
+
+            <div class="form-group">
+                <label>Destinacija *</label>
+                <input type="text" id="tripDestination" placeholder="npr. Barcelona, Španija">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Datum začetka *</label>
+                    <input type="date" id="tripStartDate">
+                </div>
+                <div class="form-group">
+                    <label>Datum konca</label>
+                    <input type="date" id="tripEndDate">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Namen potovanja</label>
+                <select id="tripPurpose">
+                    <option value="dopust">Dopust</option>
+                    <option value="služba">Služba</option>
+                    <option value="dogodek">Dogodek/Festival</option>
+                    <option value="obisk">Obisk družine/prijateljev</option>
+                    <option value="avantura">Avantura</option>
+                    <option value="drugo">Drugo</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Ocena potovanja</label>
+                <div class="rating-input" id="tripRating">
+                    <span class="star" data-rating="1">★</span>
+                    <span class="star" data-rating="2">★</span>
+                    <span class="star" data-rating="3">★</span>
+                    <span class="star" data-rating="4">★</span>
+                    <span class="star" data-rating="5">★</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Načrt potovanja - Kaj želiš videti/doživeti</label>
+                <div 
+                    id="planPasteArea" 
+                    class="paste-area" 
+                    contenteditable="true" 
+                    placeholder="Prilepi načrt, seznam aktivnosti, booking potrditve..."
+                ></div>
+                <p class="paste-hint">💡 Nasvet: Kopiraj besedilo ali slike iz spleta in jih prilepi sem (Ctrl+V)</p>
+            </div>
+
+            <div class="form-group" id="planImagesGroup" style="display: none;">
+                <label>Prilepljene slike za načrt</label>
+                <div class="image-gallery" id="planImageGallery"></div>
+            </div>
+
+            <button class="btn" onclick="saveTrip()">Shrani potovanje</button>
+            <button class="btn btn-secondary" onclick="closeTripModal()">Prekliči</button>
+        </div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div class="modal" id="qrModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">📤 Prenos podatkov</h2>
+                <button class="close-btn" onclick="closeQRModal()">×</button>
+            </div>
+
+            <div class="qr-container">
+                <div class="info-box">
+                    <div class="info-title">💡 Kako deluje</div>
+                    <div class="qr-instructions">
+                        <div class="qr-step">
+                            <div class="qr-step-number">1</div>
+                            <div>Odpri aplikacijo na telefonu</div>
+                        </div>
+                        <div class="qr-step">
+                            <div class="qr-step-number">2</div>
+                            <div>Klikni na gumb "📥 Skeniranje"</div>
+                        </div>
+                        <div class="qr-step">
+                            <div class="qr-step-number">3</div>
+                            <div>Skeniraj spodnjo QR kodo</div>
+                        </div>
+                        <div class="qr-step">
+                            <div class="qr-step-number">4</div>
+                            <div>Vsa potovanja se prenesejo! ✨</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="qr-code" id="qrcode"></div>
+                
+                <p style="color: #94a3b8; margin-top: 20px;">
+                    <strong>Število potovanj:</strong> <span id="tripsCount">0</span>
+                </p>
+            </div>
+
+            <button class="btn btn-secondary" onclick="closeQRModal()">Zapri</button>
+        </div>
+    </div>
+
+    <!-- Scanner Modal -->
+    <div class="modal" id="scannerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">📥 Skeniraj QR kodo</h2>
+                <button class="close-btn" onclick="closeScannerModal()">×</button>
+            </div>
+
+            <div class="scan-area">
+                <div class="info-box">
+                    <div class="info-title">📱 Navodila</div>
+                    <div class="info-text">
+                        Dovoli dostop do kamere in usmeri telefon proti QR kodi na računalniku. 
+                        Ko bo koda prepoznana, se podatki avtomatsko prenesejo.
+                    </div>
+                </div>
+
+                <div class="video-container" id="videoContainer" style="display: none;">
+                    <video id="video" autoplay playsinline></video>
+                    <div class="scan-line"></div>
+                </div>
+
+                <canvas id="canvas" style="display: none;"></canvas>
+
+                <div id="scanStatus" style="margin: 20px 0; color: #94a3b8;"></div>
+            </div>
+
+            <button class="btn" id="startScanBtn" onclick="startScanning()">Začni skeniranje</button>
+            <button class="btn btn-secondary" onclick="closeScannerModal()">Prekliči</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    
+    <script>
+        let trips = JSON.parse(localStorage.getItem('travelJournalTrips') || '[]');
+        let currentTab = 'trips';
+        let currentRating = 0;
+        let editingTripId = null;
+        let planImages = [];
+        let videoStream = null;
+        let scanning = false;
+
+        renderTab();
+
+        // Rating system
+        document.querySelectorAll('.star').forEach(star => {
+            star.addEventListener('click', function() {
+                currentRating = parseInt(this.dataset.rating);
+                updateStarDisplay();
+            });
+        });
+
+        function updateStarDisplay() {
+            document.querySelectorAll('.star').forEach(star => {
+                const rating = parseInt(star.dataset.rating);
+                star.classList.toggle('active', rating <= currentRating);
+            });
+        }
+
+        // Paste functionality for plan
+        const planPasteArea = document.getElementById('planPasteArea');
+        
+        planPasteArea.addEventListener('paste', function(e) {
+            const items = e.clipboardData.items;
+            
+            for (let item of items) {
+                if (item.type.indexOf('image') !== -1) {
+                    e.preventDefault();
+                    const file = item.getAsFile();
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(event) {
+                        planImages.push(event.target.result);
+                        updatePlanImageGallery();
+                    };
+                    
+                    reader.readAsDataURL(file);
+                }
+            }
+            
+            setTimeout(() => {
+                if (planPasteArea.textContent.trim() || planImages.length > 0) {
+                    planPasteArea.classList.add('has-content');
+                }
+            }, 10);
+        });
+
+        planPasteArea.addEventListener('input', function() {
+            if (this.textContent.trim()) {
+                this.classList.add('has-content');
+            } else {
+                this.classList.remove('has-content');
+            }
+        });
+
+        function updatePlanImageGallery() {
+            const gallery = document.getElementById('planImageGallery');
+            const group = document.getElementById('planImagesGroup');
+            
+            if (planImages.length > 0) {
+                group.style.display = 'block';
+                gallery.innerHTML = planImages.map((img, index) => `
+                    <div class="gallery-item">
+                        <img src="${img}" alt="Plan image ${index + 1}">
+                        <button class="remove-img" onclick="removePlanImage(${index})">×</button>
+                    </div>
+                `).join('');
+            } else {
+                group.style.display = 'none';
+            }
+        }
+
+        function removePlanImage(index) {
+            planImages.splice(index, 1);
+            updatePlanImageGallery();
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            renderTab();
+        }
+
+        function renderTab() {
+            const content = document.getElementById('tabContent');
+            
+            switch(currentTab) {
+                case 'trips':
+                    renderTrips();
+                    break;
+                case 'timeline':
+                    renderTimeline();
+                    break;
+                case 'stats':
+                    renderStats();
+                    break;
+            }
+        }
+
+        function renderTrips() {
+            const content = document.getElementById('tabContent');
+            
+            if (trips.length === 0) {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">✈️</div>
+                        <h2>Še ni potovanj</h2>
+                        <p>Začni beležiti svoja potovanja s klikom na + gumb</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sortedTrips = [...trips].sort((a, b) => 
+                new Date(b.startDate) - new Date(a.startDate)
+            );
+
+            content.innerHTML = `
+                <div class="trip-grid">
+                    ${sortedTrips.map(trip => renderTripCard(trip)).join('')}
+                </div>
+            `;
+        }
+
+        function renderTripCard(trip) {
+            const startDate = new Date(trip.startDate).toLocaleDateString('sl-SI');
+            const endDate = trip.endDate ? new Date(trip.endDate).toLocaleDateString('sl-SI') : '';
+            const dateStr = endDate ? `${startDate} - ${endDate}` : startDate;
+            
+            const duration = trip.endDate 
+                ? Math.ceil((new Date(trip.endDate) - new Date(trip.startDate)) / (1000 * 60 * 60 * 24)) + 1
+                : 1;
+
+            return `
+                <div class="trip-card" onclick="viewTrip('${trip.id}')">
+                    <div class="trip-header">
+                        <div>
+                            <div class="trip-destination">${trip.destination}</div>
+                            <div class="trip-dates">${dateStr}</div>
+                        </div>
+                        <div class="trip-flag">🌍</div>
+                    </div>
+                    
+                    ${trip.purpose ? `<div style="color: #94a3b8; font-size: 0.9em; margin-bottom: 10px;">📌 ${getPurposeLabel(trip.purpose)}</div>` : ''}
+                    
+                    <div class="trip-meta">
+                        <div class="trip-stat">⏱️ ${duration} ${duration === 1 ? 'dan' : duration === 2 ? 'dneva' : 'dni'}</div>
+                        ${trip.rating ? `<div class="trip-stat trip-rating">${'★'.repeat(trip.rating)}</div>` : ''}
+                        ${trip.planImages && trip.planImages.length > 0 ? `<div class="trip-stat">🖼️ ${trip.planImages.length}</div>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function getPurposeLabel(purpose) {
+            const labels = {
+                'dopust': 'Dopust',
+                'služba': 'Službeno',
+                'dogodek': 'Dogodek',
+                'obisk': 'Obisk',
+                'avantura': 'Avantura',
+                'drugo': 'Drugo'
+            };
+            return labels[purpose] || purpose;
+        }
+
+        function viewTrip(id) {
+            const trip = trips.find(t => t.id === id);
+            if (!trip) return;
+
+            alert(`Ogled potovanja: ${trip.destination}\n\n(Podrobni prikaz kmalu...)`);
+        }
+
+        function renderTimeline() {
+            const content = document.getElementById('tabContent');
+            
+            if (trips.length === 0) {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📅</div>
+                        <h2>Časovnica je prazna</h2>
+                        <p>Dodaj potovanja za prikaz časovnice</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sortedTrips = [...trips].sort((a, b) => 
+                new Date(b.startDate) - new Date(a.startDate)
+            );
+
+            const groupedByYear = {};
+            sortedTrips.forEach(trip => {
+                const year = new Date(trip.startDate).getFullYear();
+                if (!groupedByYear[year]) groupedByYear[year] = [];
+                groupedByYear[year].push(trip);
+            });
+
+            content.innerHTML = Object.entries(groupedByYear)
+                .sort((a, b) => b[0] - a[0])
+                .map(([year, yearTrips]) => `
+                    <div style="margin-bottom: 40px;">
+                        <h2 style="color: #0891B2; margin-bottom: 20px; font-size: 2em;">${year}</h2>
+                        <div class="trip-grid">
+                            ${yearTrips.map(trip => renderTripCard(trip)).join('')}
+                        </div>
+                    </div>
+                `).join('');
+        }
+
+        function renderStats() {
+            const content = document.getElementById('tabContent');
+            
+            const totalTrips = trips.length;
+            const totalDays = trips.reduce((sum, trip) => {
+                if (trip.endDate) {
+                    const days = Math.ceil((new Date(trip.endDate) - new Date(trip.startDate)) / (1000 * 60 * 60 * 24)) + 1;
+                    return sum + days;
+                }
+                return sum + 1;
+            }, 0);
+
+            const ratedTrips = trips.filter(t => t.rating > 0);
+            const avgRating = ratedTrips.length > 0
+                ? (ratedTrips.reduce((sum, t) => sum + t.rating, 0) / ratedTrips.length).toFixed(1)
+                : 0;
+
+            const destinations = [...new Set(trips.map(t => t.destination))].length;
+
+            content.innerHTML = `
+                <div style="background: #1e293b; border-radius: 15px; padding: 30px; border: 2px solid #334155;">
+                    <h2 style="color: #0891B2; margin-bottom: 30px; font-size: 1.8em;">📊 Statistika</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">${totalTrips}</div>
+                            <div class="stat-label">Potovanj</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${destinations}</div>
+                            <div class="stat-label">Destinacij</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${totalDays}</div>
+                            <div class="stat-label">Dni</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${avgRating}</div>
+                            <div class="stat-label">Povprečna ocena</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openAddModal() {
+            editingTripId = null;
+            document.getElementById('modalTitle').textContent = 'Novo potovanje';
+            document.getElementById('tripDestination').value = '';
+            document.getElementById('tripStartDate').value = '';
+            document.getElementById('tripEndDate').value = '';
+            document.getElementById('tripPurpose').value = 'dopust';
+            document.getElementById('planPasteArea').textContent = '';
+            document.getElementById('planPasteArea').classList.remove('has-content');
+            currentRating = 0;
+            planImages = [];
+            updateStarDisplay();
+            updatePlanImageGallery();
+            document.getElementById('tripModal').classList.add('active');
+        }
+
+        function closeTripModal() {
+            document.getElementById('tripModal').classList.remove('active');
+        }
+
+        function saveTrip() {
+            const destination = document.getElementById('tripDestination').value.trim();
+            const startDate = document.getElementById('tripStartDate').value;
+            
+            if (!destination || !startDate) {
+                alert('Prosim vnesi destinacijo in datum začetka!');
+                return;
+            }
+
+            const trip = {
+                id: editingTripId || Date.now().toString(),
+                destination: destination,
+                startDate: startDate,
+                endDate: document.getElementById('tripEndDate').value || null,
+                purpose: document.getElementById('tripPurpose').value,
+                rating: currentRating,
+                plan: document.getElementById('planPasteArea').textContent.trim() || null,
+                planImages: planImages.length > 0 ? [...planImages] : null,
+                createdAt: editingTripId ? trips.find(t => t.id === editingTripId).createdAt : new Date().toISOString()
+            };
+
+            if (editingTripId) {
+                const index = trips.findIndex(t => t.id === editingTripId);
+                trips[index] = trip;
+            } else {
+                trips.unshift(trip);
+            }
+
+            localStorage.setItem('travelJournalTrips', JSON.stringify(trips));
+            closeTripModal();
+            renderTab();
+        }
+
+        // QR Code Generation
+        function generateQR() {
+            if (trips.length === 0) {
+                alert('Ni podatkov za prenos. Dodaj prvo kakšno potovanje!');
+                return;
+            }
+
+            const dataToTransfer = JSON.stringify(trips);
+            
+            // Clear previous QR code
+            document.getElementById('qrcode').innerHTML = '';
+            
+            // Generate new QR code
+            new QRCode(document.getElementById('qrcode'), {
+                text: dataToTransfer,
+                width: 256,
+                height: 256,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.L
+            });
+
+            document.getElementById('tripsCount').textContent = trips.length;
+            document.getElementById('qrModal').classList.add('active');
+        }
+
+        function closeQRModal() {
+            document.getElementById('qrModal').classList.remove('active');
+        }
+
+        // QR Code Scanning
+        function openScanner() {
+            document.getElementById('scannerModal').classList.add('active');
+        }
+
+        function closeScannerModal() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+            scanning = false;
+            document.getElementById('scannerModal').classList.remove('active');
+            document.getElementById('videoContainer').style.display = 'none';
+        }
+
+        async function startScanning() {
+            try {
+                const video = document.getElementById('video');
+                const canvas = document.getElementById('canvas');
+                const context = canvas.getContext('2d');
+
+                videoStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' } 
+                });
+                
+                video.srcObject = videoStream;
+                document.getElementById('videoContainer').style.display = 'block';
+                document.getElementById('startScanBtn').style.display = 'none';
+                document.getElementById('scanStatus').textContent = '📷 Skeniram...';
+
+                scanning = true;
+                scanQRCode(video, canvas, context);
+
+            } catch (error) {
+                alert('Napaka pri dostopu do kamere: ' + error.message);
+                document.getElementById('scanStatus').textContent = '❌ Ni dostopa do kamere';
+            }
+        }
+
+        function scanQRCode(video, canvas, context) {
+            if (!scanning) return;
+
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                canvas.height = video.videoHeight;
+                canvas.width = video.videoWidth;
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+                if (code) {
+                    scanning = false;
+                    processScannedData(code.data);
+                    return;
+                }
+            }
+
+            requestAnimationFrame(() => scanQRCode(video, canvas, context));
+        }
+
+        function processScannedData(data) {
+            try {
+                const importedTrips = JSON.parse(data);
+                
+                if (!Array.isArray(importedTrips)) {
+                    throw new Error('Neveljavni podatki');
+                }
+
+                // Merge trips (avoid duplicates by ID)
+                const existingIds = new Set(trips.map(t => t.id));
+                let newCount = 0;
+
+                importedTrips.forEach(trip => {
+                    if (!existingIds.has(trip.id)) {
+                        trips.push(trip);
+                        newCount++;
+                    }
+                });
+
+                localStorage.setItem('travelJournalTrips', JSON.stringify(trips));
+                
+                document.getElementById('scanStatus').innerHTML = `
+                    <div style="color: #10b981; font-size: 1.2em; margin: 20px 0;">
+                        ✅ Uspešno uvoženo!<br>
+                        <span style="font-size: 0.9em;">Novih potovanj: ${newCount}</span>
+                    </div>
+                `;
+
+                setTimeout(() => {
+                    closeScannerModal();
+                    renderTab();
+                }, 2000);
+
+            } catch (error) {
+                document.getElementById('scanStatus').innerHTML = `
+                    <div style="color: #ef4444;">
+                        ❌ Napaka pri branju QR kode<br>
+                        <span style="font-size: 0.9em;">${error.message}</span>
+                    </div>
+                `;
+                document.getElementById('startScanBtn').style.display = 'block';
+            }
+        }
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:text/javascript;base64,c2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChzZWxmLnNraXBXYWl0aW5nKCkpfSk7c2VsZi5hZGRFdmVudExpc3RlbmVyKCdmZXRjaCcsZnVuY3Rpb24oZSl7ZS5yZXNwb25kV2l0aChmZXRjaChlLnJlcXVlc3QpKX0pOw==')
+                .catch(err => console.log('SW registration failed'));
+        }
+    </script>
+</body>
+</html>
